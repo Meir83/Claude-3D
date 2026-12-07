@@ -9,6 +9,7 @@ export function useChat() {
     sessionId,
     selectedProvider,
     selectedModel,
+    selectedEngine,
     isStreaming,
     setIsStreaming,
     addMessage,
@@ -34,7 +35,7 @@ export function useChat() {
       setIsStreaming(true);
 
       try {
-        const response = await api.chatStream(sessionId, text, selectedProvider, selectedModel ?? undefined);
+        const response = await api.chatStream(sessionId, text, selectedProvider, selectedModel ?? undefined, selectedEngine);
 
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
@@ -93,7 +94,7 @@ export function useChat() {
       }
     },
     [
-      sessionId, selectedProvider, selectedModel, isStreaming,
+      sessionId, selectedProvider, selectedModel, selectedEngine, isStreaming,
       addMessage, appendToLastAssistantMessage, setLastAssistantJobId,
       finaliseAssistantMessage, setIsStreaming, upsertJob,
       setActiveJobId, setViewerMode, setToastError,

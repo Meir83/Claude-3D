@@ -12,7 +12,7 @@ from app.services.claude import StreamEvent
 
 def make_mock_stream(content: str):
     """Create an async generator that yields streaming events like the real Claude service."""
-    async def _gen(messages):
+    async def _gen(messages, **kwargs):
         yield StreamEvent("delta", content)
         from app.services.claude import extract_cq_script  # noqa: PLC0415
         script = extract_cq_script(content)

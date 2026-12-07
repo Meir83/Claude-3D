@@ -21,11 +21,12 @@ export const api = {
     message: string,
     provider: string = "claude",
     model?: string,
+    engine: string = "cadquery",
   ): Promise<Response> {
     return fetch(`${BASE}/chat/stream`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, message, provider, model }),
+      body: JSON.stringify({ session_id: sessionId, message, provider, model, engine }),
     });
   },
 

@@ -41,6 +41,7 @@ export interface ChatStreamEvent {
 // ── Providers ─────────────────────────────────────────────────────────────────
 
 export type ProviderId = "claude" | "gemini" | "ollama";
+export type EngineId = "cadquery" | "forma";
 
 export interface ProviderModel {
   id: string;

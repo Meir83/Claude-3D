@@ -24,6 +24,16 @@ def _load_system_prompt() -> str:
 
 SYSTEM_PROMPT = _load_system_prompt()
 
+ENGINES = ("cadquery", "forma")
+
+
+def get_system_prompt(engine: str = "cadquery") -> str:
+    """System prompt for the chosen modeling engine (blocking on first Forma call)."""
+    if engine == "forma":
+        from app.services.forma_engine import forma_system_prompt  # noqa: PLC0415
+        return forma_system_prompt()
+    return SYSTEM_PROMPT
+
 # ── Code extraction ──────────────────────────────────────────────────────────
 
 _CODE_BLOCK_RE = re.compile(r"```python\n(.*?)```", re.DOTALL)
@@ -33,6 +43,17 @@ def extract_cq_script(text: str) -> str | None:
     """Return the last ```python``` block in text, if any."""
     matches = _CODE_BLOCK_RE.findall(text)
     return matches[-1].strip() if matches else None
+
+
+_FORMA_BLOCK_RE = re.compile(r"```forma\n(.*?)```", re.DOTALL)
+
+
+def extract_script(text: str, engine: str = "cadquery") -> str | None:
+    """Return the last code block for the given engine (```python or ```forma)."""
+    if engine == "forma":
+        matches = _FORMA_BLOCK_RE.findall(text)
+        return matches[-1].strip() if matches else None
+    return extract_cq_script(text)
 
 
 # ── SSE event type ────────────────────────────────────────────────────────────

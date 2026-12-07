@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     max_stl_size_bytes: int = 52428800         # 50 MB
     max_virtual_memory_bytes: int = 536870912  # 512 MB
 
+    # ── Forma engine (optional second modeling engine) ──────────────────────
+    # Command used to invoke Forma. "npx -y forma-3d" needs only Node >= 18;
+    # in Docker we install it globally and set FORMA_COMMAND=forma-3d.
+    forma_command: str = "npx -y forma-3d"
+    forma_timeout_seconds: int = 60
+
     # ── Rate limiting ────────────────────────────────────────────────────────
     chat_rate_limit: str = "10/minute"
     download_rate_limit: str = "100/minute"

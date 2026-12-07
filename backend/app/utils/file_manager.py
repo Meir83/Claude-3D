@@ -15,6 +15,10 @@ def job_script_path(job_id: str) -> Path:
     return get_job_dir(job_id) / "script.py"
 
 
+def job_forma_script_path(job_id: str) -> Path:
+    return get_job_dir(job_id) / "script.forma"
+
+
 def job_stl_path(job_id: str) -> Path:
     return get_job_dir(job_id) / "output.stl"
 

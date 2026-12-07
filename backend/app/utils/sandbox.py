@@ -109,6 +109,33 @@ def validate_script(script: str, max_bytes: int = 51200) -> None:
         raise SandboxViolation("Script must import cadquery")
 
 
+# Forma-Pipe has no I/O except load("file") (mesh import) — block it and any
+# string that looks like a path, so scripts cannot read files off the server.
+_FORMA_FORBIDDEN = [
+    re.compile(r"\bload\s*\("),
+    re.compile(r"[\"'][^\"']*[/\\][^\"']*[\"']"),
+    re.compile(r"\.\.", re.ASCII),
+    re.compile(r"\.(glb|gltf|obj|stl|3mf|step|blend)\b", re.IGNORECASE),
+]
+
+
+def validate_forma_script(script: str, max_bytes: int = 51200) -> None:
+    """Validate a Forma-Pipe script. Raises SandboxViolation on failure."""
+    if not script.strip():
+        raise SandboxViolation("Script is empty")
+    if len(script.encode()) > max_bytes:
+        raise SandboxViolation(
+            f"Script exceeds maximum size ({len(script.encode())} > {max_bytes} bytes)"
+        )
+    if "\x00" in script:
+        raise SandboxViolation("Script contains NUL byte")
+    for pattern in _FORMA_FORBIDDEN:
+        if pattern.search(script):
+            raise SandboxViolation(
+                f"Forma script contains forbidden pattern: {pattern.pattern!r}"
+            )
+
+
 def _check_import(module_name: str) -> None:
     top_level = module_name.split(".")[0]
     if top_level not in ALLOWED_IMPORTS and module_name not in ALLOWED_IMPORTS:

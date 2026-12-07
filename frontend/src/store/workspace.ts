@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { UIMessage, Job, ProviderId, ProvidersMap } from "@/types/api";
+import { UIMessage, Job, ProviderId, ProvidersMap, EngineId } from "@/types/api";
 
 interface WorkspaceState {
   // Session
@@ -16,6 +16,10 @@ interface WorkspaceState {
   setSelectedModel: (model: string | null) => void;
   setProviders: (p: ProvidersMap) => void;
   setProvidersLoading: (v: boolean) => void;
+
+  // Modeling engine
+  selectedEngine: EngineId;
+  setSelectedEngine: (engine: EngineId) => void;
 
   // Messages
   messages: UIMessage[];
@@ -67,6 +71,11 @@ function getStoredProvider(): ProviderId {
   return (localStorage.getItem("claude3d_provider") as ProviderId) || "claude";
 }
 
+function getStoredEngine(): EngineId {
+  if (typeof window === "undefined") return "cadquery";
+  return localStorage.getItem("claude3d_engine") === "forma" ? "forma" : "cadquery";
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   sessionId: getOrCreateSessionId(),
   sessionTitle: null,
@@ -83,6 +92,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
   setSelectedModel: (model) => set({ selectedModel: model }),
   setProviders: (p) => set({ providers: p }),
   setProvidersLoading: (v) => set({ providersLoading: v }),
+
+  selectedEngine: getStoredEngine(),
+  setSelectedEngine: (engine) => {
+    if (typeof window !== "undefined") localStorage.setItem("claude3d_engine", engine);
+    set({ selectedEngine: engine });
+  },
 
   messages: [],
   addMessage: (msg) => set((s) => ({ messages: [...s.messages, msg] })),
