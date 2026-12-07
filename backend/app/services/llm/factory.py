@@ -19,6 +19,7 @@ async def stream_chat(
     messages: list[dict[str, str]],
     provider: str = "claude",
     model: str | None = None,
+    engine: str = "cadquery",
 ) -> AsyncIterator[StreamEvent]:
     """
     Dispatch to the correct provider adapter.
@@ -30,4 +31,4 @@ async def stream_chat(
             yield StreamEvent("error", f"Unknown provider '{provider}'. Choose: {list(_ADAPTERS)}")
         return _unknown()
 
-    return adapter(messages, model=model)
+    return adapter(messages, model=model, engine=engine)

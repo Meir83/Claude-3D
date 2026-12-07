@@ -20,9 +20,9 @@ from app.models.session import ChatSession
 from app.schemas.chat import ChatRequest, SessionOut
 from app.services.llm import stream_chat
 from app.services.job_queue import job_queue
-from app.utils.file_manager import job_script_path
+from app.utils.file_manager import job_script_path, job_forma_script_path
 from app.utils.rate_limit import limiter
-from app.utils.sandbox import validate_script, SandboxViolation
+from app.utils.sandbox import validate_script, validate_forma_script, SandboxViolation
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
@@ -57,7 +57,7 @@ async def chat_stream(
     """
     Stream a Claude response. Returns SSE events:
       - delta: text chunk
-      - code_extracted: CadQuery script was found (data = script text)
+      - code_extracted: CadQuery/Forma script was found (data = script text)
       - job_created: job ID created for the script (data = JSON {job_id})
       - done: stream finished
       - error: error message
@@ -84,7 +84,7 @@ async def chat_stream(
         assistant_content = ""
         job_id_created: str | None = None
 
-        async for event in await stream_chat(history, provider=body.provider, model=body.model):
+        async for event in await stream_chat(history, provider=body.provider, model=body.model, engine=body.engine):
             if event.event == "delta":
                 assistant_content += event.data
                 yield event.to_sse()
@@ -95,13 +95,15 @@ async def chat_stream(
 
                 # Validate and create job
                 try:
-                    validate_script(script)
+                    use_forma = body.engine == "forma"
+                    (validate_forma_script if use_forma else validate_script)(script)
                     job_id = str(uuid.uuid4())
                     script_hash = hashlib.sha256(script.encode()).hexdigest()
 
                     # Write script to disk before enqueueing
-                    job_script_path(job_id).parent.mkdir(parents=True, exist_ok=True)
-                    job_script_path(job_id).write_text(script, encoding="utf-8")
+                    script_file = job_forma_script_path(job_id) if use_forma else job_script_path(job_id)
+                    script_file.parent.mkdir(parents=True, exist_ok=True)
+                    script_file.write_text(script, encoding="utf-8")
 
                     async with db.begin_nested():
                         job = GenerationJob(
@@ -109,7 +111,7 @@ async def chat_stream(
                             session_id=body.session_id,
                             status=JobStatus.pending,
                             script_hash=script_hash,
-                            script_path=str(job_script_path(job_id)),
+                            script_path=str(script_file),
                         )
                         db.add(job)
 

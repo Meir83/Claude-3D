@@ -10,6 +10,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgles2-mesa \
     libosmesa6 \
     libgomp1 \
+    nodejs \
+    npm \
+    && npm install -g forma-3d \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -31,6 +34,8 @@ USER appuser
 
 ENV PYTHONPATH=/app
 ENV PYOPENGL_PLATFORM=egl
+# Forma engine (npm global install above) — avoids npx network lookups at runtime
+ENV FORMA_COMMAND=forma-3d
 
 EXPOSE 8000
 

@@ -13,6 +13,7 @@ from app.config import settings
 from app.database import AsyncSessionLocal
 from app.models.job import GenerationJob, JobStatus
 from app.services.executor import execute_script
+from app.services.forma_engine import execute_forma_script
 from app.services.job_queue import job_queue
 from app.services.renderer import render_preview
 
@@ -34,8 +35,9 @@ async def _process_job(job_id: str) -> None:
         job_queue.notify(job_id)
 
         # Read script from disk
-        from app.utils.file_manager import job_script_path  # noqa: PLC0415
-        script_path = job_script_path(job_id)
+        from app.utils.file_manager import job_script_path, job_forma_script_path  # noqa: PLC0415
+        use_forma = job_forma_script_path(job_id).exists()
+        script_path = job_forma_script_path(job_id) if use_forma else job_script_path(job_id)
 
         # The script was written by the router before enqueuing.
         # We run only the original script — the executor wraps it.
@@ -50,7 +52,11 @@ async def _process_job(job_id: str) -> None:
             return
 
         # Execute
-        exec_result = await execute_script(script_content, job_id)
+        exec_result = (
+            await execute_forma_script(job_id)
+            if use_forma
+            else await execute_script(script_content, job_id)
+        )
 
         if not exec_result.success:
             job.status = JobStatus.error
@@ -75,7 +81,10 @@ async def _process_job(job_id: str) -> None:
         job.execution_time_ms = exec_result.execution_time_ms
 
         # Render preview
-        preview_ok = await render_preview(job_id)
+        # Forma renders its own preview; CadQuery goes through preview.py
+        preview_ok = (
+            job_preview_path(job_id).exists() if use_forma else await render_preview(job_id)
+        )
         if preview_ok:
             job.preview_path = str(job_preview_path(job_id))
 

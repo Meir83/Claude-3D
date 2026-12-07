@@ -6,13 +6,14 @@ so we prepend the system prompt as the first user turn + model ack.
 """
 from __future__ import annotations
 
+import asyncio
 from typing import AsyncIterator
 
 from app.config import settings
-from app.services.llm.base import StreamEvent, SYSTEM_PROMPT, extract_cq_script
+from app.services.llm.base import StreamEvent, get_system_prompt, extract_script
 
 
-def _build_gemini_messages(messages: list[dict[str, str]]) -> list[dict]:
+def _build_gemini_messages(messages: list[dict[str, str]], system_prompt: str, engine: str = "cadquery") -> list[dict]:
     """
     Convert OpenAI-style messages to Gemini's format.
 
@@ -20,8 +21,8 @@ def _build_gemini_messages(messages: list[dict[str, str]]) -> list[dict]:
     We inject the system prompt as the first user/model exchange.
     """
     gemini_msgs: list[dict] = [
-        {"role": "user",  "parts": [SYSTEM_PROMPT]},
-        {"role": "model", "parts": ["Understood. I will follow these guidelines to generate parametric 3D models using CadQuery."]},
+        {"role": "user",  "parts": [system_prompt]},
+        {"role": "model", "parts": ["Understood. I will follow these guidelines to generate parametric 3D models using " + ("Forma-Pipe." if engine == "forma" else "CadQuery.")]},
     ]
     for m in messages:
         role = "model" if m["role"] == "assistant" else "user"
@@ -32,14 +33,15 @@ def _build_gemini_messages(messages: list[dict[str, str]]) -> list[dict]:
 async def stream(
     messages: list[dict[str, str]],
     model: str | None = None,
+    engine: str = "cadquery",
 ) -> AsyncIterator[StreamEvent]:
+    system_prompt = await asyncio.to_thread(get_system_prompt, engine)
     if not settings.gemini_api_key:
         yield StreamEvent("error", "GEMINI_API_KEY is not set.")
         return
 
     try:
         import google.generativeai as genai  # type: ignore[import-untyped]
-        import asyncio
     except ImportError:
         yield StreamEvent("error", "google-generativeai package not installed. Run: pip install google-generativeai")
         return
@@ -51,7 +53,7 @@ async def stream(
 
     try:
         gmodel = genai.GenerativeModel(used_model)
-        gemini_messages = _build_gemini_messages(messages)
+        gemini_messages = _build_gemini_messages(messages, system_prompt, engine)
 
         # genai streaming is synchronous; run in executor to avoid blocking
         loop = asyncio.get_event_loop()
@@ -78,7 +80,7 @@ async def stream(
             full_response += text
             yield StreamEvent("delta", text)
 
-        script = extract_cq_script(full_response)
+        script = extract_script(full_response, engine)
         if script:
             yield StreamEvent("code_extracted", script)
         yield StreamEvent("done", "")

@@ -10,23 +10,26 @@ Quick start:
 from __future__ import annotations
 
 import json
+import asyncio
 from typing import AsyncIterator
 
 import httpx
 
 from app.config import settings
-from app.services.llm.base import StreamEvent, SYSTEM_PROMPT, extract_cq_script
+from app.services.llm.base import StreamEvent, get_system_prompt, extract_script
 
 
 async def stream(
     messages: list[dict[str, str]],
     model: str | None = None,
+    engine: str = "cadquery",
 ) -> AsyncIterator[StreamEvent]:
+    system_prompt = await asyncio.to_thread(get_system_prompt, engine)
     used_model = model or settings.ollama_model
     base_url = settings.ollama_base_url.rstrip("/")
 
     # Prepend system message
-    full_messages = [{"role": "system", "content": SYSTEM_PROMPT}] + messages
+    full_messages = [{"role": "system", "content": system_prompt}] + messages
 
     full_response = ""
 
@@ -86,7 +89,7 @@ async def stream(
                     except (json.JSONDecodeError, KeyError):
                         continue
 
-        script = extract_cq_script(full_response)
+        script = extract_script(full_response, engine)
         if script:
             yield StreamEvent("code_extracted", script)
         yield StreamEvent("done", "")

@@ -2,6 +2,7 @@
 import { useWorkspaceStore } from "@/store/workspace";
 import { Box, Cpu } from "lucide-react";
 import { ProviderSelector } from "./ProviderSelector";
+import { EngineSelector } from "./EngineSelector";
 
 export function AppHeader() {
   const { sessionTitle, activeJobId, jobs } = useWorkspaceStore();
@@ -36,6 +37,7 @@ export function AppHeader() {
             <span>Generating…</span>
           </div>
         )}
+        <EngineSelector />
         <ProviderSelector />
       </div>
     </header>

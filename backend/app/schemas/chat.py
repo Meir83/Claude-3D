@@ -6,6 +6,7 @@ UUID4_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 
 VALID_PROVIDERS = {"claude", "gemini", "ollama"}
+VALID_ENGINES = {"cadquery", "forma"}
 
 
 class ChatRequest(BaseModel):
@@ -13,6 +14,8 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=8000)
     provider: str = Field(default="claude", description="LLM provider: claude | gemini | ollama")
     model: str | None = Field(default=None, description="Override the default model for the provider")
+
+    engine: str = Field(default="cadquery", description="Modeling engine: cadquery | forma")
 
     @field_validator("session_id")
     @classmethod
@@ -26,6 +29,13 @@ class ChatRequest(BaseModel):
     def validate_provider(cls, v: str) -> str:
         if v not in VALID_PROVIDERS:
             raise ValueError(f"provider must be one of {VALID_PROVIDERS}")
+        return v
+
+    @field_validator("engine")
+    @classmethod
+    def validate_engine(cls, v: str) -> str:
+        if v not in VALID_ENGINES:
+            raise ValueError(f"engine must be one of {VALID_ENGINES}")
         return v
 
 
