@@ -1,2 +1,26 @@
 # Claude-3D
-Skill for creating 3d modeling 
+Skill for creating 3d modeling
+
+## Modeling engines
+
+| Engine | Language | Best for | How it's wired |
+|---|---|---|---|
+| **CadQuery** (default, `SKILL.md`) | Python / OpenCASCADE | Parametric B-Rep parts for 3D printing, STL | Backend executor + `preview.py` |
+| **Forma** ([wrong-nebula/forma](https://github.com/wrong-nebula/forma)) | `Forma-Pipe` DSL (Rust/WASM) | Fast iterative mesh modeling, booleans, GLB/STEP/3MF export, 4-view PNG preview, SVG blueprints | MCP server via `.mcp.json` |
+
+### Using Forma (MCP)
+
+`.mcp.json` registers the `forma` MCP server (zero-install, runs via `npx`, needs Node >= 18).
+Claude Code will ask you to approve it on first use. It exposes 4 tools:
+`eval`, `inspect`, `tx`, `export`.
+
+Quick CLI check (no MCP needed):
+
+```bash
+npx -y forma-3d eval --strict --out flange.glb --render flange.png <<'EOF'
+flange = box(4, 2, 0.4) | cut(cyl(0.5, 1))
+EOF
+npx -y forma-3d spec   # language reference (~485 tokens)
+```
+
+Note: Forma is GPL-3.0-or-later. It is used here as an external tool (not vendored).
