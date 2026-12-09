@@ -5,9 +5,9 @@ FROM python:3.11-slim
 # System dependencies for CadQuery (OpenCASCADE) and pyrender (EGL)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libglu1-mesa \
-    libgl1-mesa-glx \
-    libegl1-mesa \
-    libgles2-mesa \
+    libgl1 \
+    libegl1 \
+    libgles2 \
     libosmesa6 \
     libgomp1 \
     nodejs \
