@@ -120,6 +120,7 @@
   <div class="controls">
     <button class="btn primary" id="newBtn">משחק חדש</button>
     <button class="btn" id="undoBtn" disabled>↶ בטל</button>
+    <button class="btn" id="hardBtn" title="רמת קושי"></button>
     <span class="spacer"></span>
     <button class="btn icon" id="musicBtn" title="מוזיקה" aria-label="מוזיקה">🎵</button>
     <button class="btn icon" id="sfxBtn" title="צלילים" aria-label="צלילים">🔔</button>
@@ -149,13 +150,14 @@ const WIN = 2048;
 
 /* ---------- Storage ---------- */
 const KEY='shape2048.v1';
-let store={shape:'square',music:true,sfx:true,best:{},saves:{}};
+let store={shape:'square',music:true,sfx:true,hard:false,best:{},saves:{}};
 try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 
 /* ---------- State ---------- */
 const $=id=>document.getElementById(id);
 const boardEl=$('board'), areaEl=$('boardArea');
+const mk=()=>shape.id+(store.hard?'+h':'');
 let shape, rows, cols, valid, lines, grid, score, won, over, prev, cellPx=60, gapPx=6, bgEls=[];
 
 function buildLines(){
@@ -194,7 +196,7 @@ function setShape(id){
   }
   document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('active',b.dataset.id===shape.id));
   const act=document.querySelector('.chip.active'); if(act)act.scrollIntoView({inline:'center',block:'nearest'});
-  const sv=store.saves[shape.id];
+  const sv=store.saves[mk()];
   if(sv&&restore(sv.g,sv.s,sv.w))return;
   newGame();
 }
@@ -242,7 +244,9 @@ function spawn(){
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(valid[r][c]&&!grid[r][c])free.push([r,c]);
   if(!free.length)return;
   const [r,c]=free[Math.floor(Math.random()*free.length)];
-  grid[r][c]=makeTile(Math.random()<.9?2:4,r,c,'spawn');
+  let lo=2;
+  if(store.hard){let mx=0;grid.forEach(row=>row.forEach(t=>{if(t&&t.v>mx)mx=t.v}));if(mx>=128)lo=mx/32}
+  grid[r][c]=makeTile(Math.random()<.8?lo:lo*2,r,c,'spawn');
 }
 
 /* ---------- Layout ---------- */
@@ -311,7 +315,7 @@ function canMove(){
   return false;
 }
 function endGame(){
-  over=true;delete store.saves[shape.id];persist();
+  over=true;delete store.saves[mk()];persist();
   setTimeout(()=>showOverlay('אין עוד מהלכים','הלוח התמלא. הניקוד שלכם: '+score.toLocaleString('he-IL'),[['משחק חדש',newGame,true]]),420);
 }
 function undo(){
@@ -322,12 +326,12 @@ function undo(){
 /* ---------- UI ---------- */
 function updateUI(){
   $('score').textContent=score.toLocaleString('he-IL');
-  if(score>(store.best[shape.id]||0)){store.best[shape.id]=score;persist()}
-  $('best').textContent=(store.best[shape.id]||0).toLocaleString('he-IL');
+  if(score>(store.best[mk()]||0)){store.best[mk()]=score;persist()}
+  $('best').textContent=(store.best[mk()]||0).toLocaleString('he-IL');
   $('undoBtn').disabled=!prev||over;
 }
 function save(){
-  store.saves[shape.id]={g:snap(),s:score,w:won};persist();
+  store.saves[mk()]={g:snap(),s:score,w:won};persist();
 }
 function showOverlay(title,text,btns){
   $('oTitle').textContent=title;$('oText').textContent=text;
@@ -354,6 +358,9 @@ SHAPES.forEach(s=>{
 });
 $('newBtn').onclick=()=>{initAudio();newGame()};
 $('undoBtn').onclick=undo;
+function paintHard(){$('hardBtn').textContent=store.hard?'🔥 מאתגר':'🌿 רגיל'}
+$('hardBtn').onclick=()=>{initAudio();store.hard=!store.hard;persist();paintHard();setShape(shape.id)};
+paintHard();
 
 /* ---------- Input ---------- */
 const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down',A:'left',D:'right',W:'up',S:'down'};
