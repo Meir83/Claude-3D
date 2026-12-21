@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f6d9b8">
 <title>2048 צורות</title>
+<meta name="claude:search" content="Browser puzzle game: a 2048 tile-merging game where the board can be a square, triangle, diamond, hexagon, octagon, ring, heart or plus shape. Swipe or use arrow keys to slide and merge tiles. Warm cream and terracotta look with calm synthesized ambient music. Mobile friendly, Hebrew interface.">
 <style>
   :root{
     --ink:#5a3a2a; --ink-soft:#8d6b57; --card:rgba(255,248,236,.72);
@@ -356,6 +357,7 @@ $('undoBtn').onclick=undo;
 
 /* ---------- Input ---------- */
 const KEYS={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down',A:'left',D:'right',W:'up',S:'down'};
+addEventListener('click',initAudio);
 addEventListener('keydown',e=>{
   initAudio();
   if((e.key==='z'||e.key==='Z')&&(e.ctrlKey||e.metaKey)){undo();e.preventDefault();return}
