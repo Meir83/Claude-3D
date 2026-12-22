@@ -239,13 +239,30 @@ function place(t){
   t.el.style.width=t.el.style.height=cellPx+'px';
   t.el.style.transform=`translate(${t.c*(cellPx+gapPx)}px,${t.r*(cellPx+gapPx)}px)`;
 }
+function minSpawn(){
+  if(!store.hard)return 2;
+  let mx=0;grid.forEach(row=>row.forEach(t=>{if(t&&t.v>mx)mx=t.v}));
+  return mx>=128?mx/32:2;
+}
+// Challenge mode: tiles smaller than the smallest spawnable value vanish, otherwise they could never be merged away.
+function purgeSmall(){
+  const lo=minSpawn();if(lo<=2)return;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const t=grid[r][c];
+    if(t&&t.v<lo){
+      grid[r][c]=null;
+      t.el.style.pointerEvents='none';
+      t.inner.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.4)'}],{duration:300,delay:120,fill:'forwards'});
+      setTimeout(()=>t.el.remove(),460);
+    }
+  }
+}
 function spawn(){
   const free=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(valid[r][c]&&!grid[r][c])free.push([r,c]);
   if(!free.length)return;
   const [r,c]=free[Math.floor(Math.random()*free.length)];
-  let lo=2;
-  if(store.hard){let mx=0;grid.forEach(row=>row.forEach(t=>{if(t&&t.v>mx)mx=t.v}));if(mx>=128)lo=mx/32}
+  const lo=minSpawn();
   grid[r][c]=makeTile(Math.random()<.8?lo:lo*2,r,c,'spawn');
 }
 
@@ -296,7 +313,7 @@ function move(dir){
   prev={g:before,s:beforeScore,w:won};
   grid=ng;score+=gain;
   setTimeout(()=>dead.forEach(t=>t.el.remove()),130);
-  spawn();updateUI();save();
+  purgeSmall();spawn();updateUI();save();
   sfxMove();if(mergedMax)sfxMerge(mergedMax);
   if(reached){won=true;save();setTimeout(()=>showOverlay('הגעת ל‑2048 🌅','איזה רגע יפה. אפשר להמשיך ולראות עד לאן תגיעו.',[['המשך לשחק',hideOverlay,true],['משחק חדש',newGame]]),380)}
   else if(!canMove())endGame();
