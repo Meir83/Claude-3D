@@ -239,23 +239,22 @@ function place(t){
   t.el.style.width=t.el.style.height=cellPx+'px';
   t.el.style.transform=`translate(${t.c*(cellPx+gapPx)}px,${t.r*(cellPx+gapPx)}px)`;
 }
+// Challenge mode: values below the floor never vanish, they just become rare (6% / 3% / 1% for the next lower values),
+// so a stranded small tile can still be rescued - but you can't count on it.
+function spawnValue(lo){
+  const r=Math.random();
+  let v=lo/2,acc=0;
+  for(const p of [.06,.03,.01]){
+    if(v<2)break;
+    acc+=p;if(r<acc)return v;
+    v/=2;
+  }
+  return Math.random()<.8?lo:lo*2;
+}
 function minSpawn(){
   if(!store.hard)return 2;
   let mx=0;grid.forEach(row=>row.forEach(t=>{if(t&&t.v>mx)mx=t.v}));
   return mx>=128?mx/32:2;
-}
-// Challenge mode: tiles smaller than the smallest spawnable value vanish, otherwise they could never be merged away.
-function purgeSmall(){
-  const lo=minSpawn();if(lo<=2)return;
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    const t=grid[r][c];
-    if(t&&t.v<lo){
-      grid[r][c]=null;
-      t.el.style.pointerEvents='none';
-      t.inner.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.4)'}],{duration:300,delay:120,fill:'forwards'});
-      setTimeout(()=>t.el.remove(),460);
-    }
-  }
 }
 function spawn(){
   const free=[];
@@ -263,7 +262,7 @@ function spawn(){
   if(!free.length)return;
   const [r,c]=free[Math.floor(Math.random()*free.length)];
   const lo=minSpawn();
-  grid[r][c]=makeTile(Math.random()<.8?lo:lo*2,r,c,'spawn');
+  grid[r][c]=makeTile(spawnValue(lo),r,c,'spawn');
 }
 
 /* ---------- Layout ---------- */
@@ -313,7 +312,7 @@ function move(dir){
   prev={g:before,s:beforeScore,w:won};
   grid=ng;score+=gain;
   setTimeout(()=>dead.forEach(t=>t.el.remove()),130);
-  purgeSmall();spawn();updateUI();save();
+  spawn();updateUI();save();
   sfxMove();if(mergedMax)sfxMerge(mergedMax);
   if(reached){won=true;save();setTimeout(()=>showOverlay('הגעת ל‑2048 🌅','איזה רגע יפה. אפשר להמשיך ולראות עד לאן תגיעו.',[['המשך לשחק',hideOverlay,true],['משחק חדש',newGame]]),380)}
   else if(!canMove())endGame();
